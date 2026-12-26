@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PackMate — Smart Traveling & Event Packing Calculator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        ocean: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        coral: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f4fbfa;
+            background-image: radial-gradient(circle at 10% 10%, rgba(20, 184, 166, 0.08) 0%, transparent 40%),
+                              radial-gradient(circle at 90% 20%, rgba(249, 115, 22, 0.06) 0%, transparent 35%);
+            min-height: 100vh;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #99f6e4;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #14b8a6;
+        }
+        /* Print styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                background-image: none !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+        }
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-card:active {
+            transform: scale(0.98);
+        }
+        .toast-enter {
+            animation: toastIn 0.3s ease-out forwards;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-ocean-200 selection:text-ocean-900">
+
+    <!-- Navbar / Header -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-ocean-100 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-ocean-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-ocean-500/20">
+                    <i data-lucide="luggage" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl leading-none tracking-tight text-slate-900">Pack<span class="text-ocean-600">Mate</span></h1>
+                    <p class="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">Smart Packing Calculator</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-show-checklist-nav" onclick="scrollToResults()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-ocean-700 bg-ocean-50 hover:bg-ocean-100 transition-colors">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>Daftar Saya</span>
+                </button>
+                <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Reset Data">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
+
+        <!-- Hero Section -->
+        <section class="text-center max-w-2xl mx-auto space-y-3 no-print">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-coral-50 border border-coral-100 text-coral-600 text-xs font-bold tracking-wide uppercase">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                Anti Kurang & Anti Kelebihan Bawaan
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                Siapkan Koper Lebih Cerdas untuk <span class="text-transparent bg-clip-text bg-gradient-to-r from-ocean-600 to-teal-500">Setiap Perjalanan</span>
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                Jawab beberapa pertanyaan singkat di bawah ini, dan PackMate akan otomatis menghitung kebutuhan pakaian, pakaian dalam, hingga perlengkapan mandi sesuai profil & rencanamu.
+            </p>
+        </section>
+
+        <!-- Form Kuesioner Card-based -->
+        <section id="questionnaire-section" class="bg-white rounded-3xl shadow-xl shadow-ocean-900/5 border border-slate-100 p-5 sm:p-8 space-y-8 no-print">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-ocean-50 text-ocean-600 flex items-center justify-center font-bold">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">Pengaturan Perjalanan</h3>
+                        <p class="text-xs text-slate-500">Perubahan akan otomatis memperbarui rekomendasi di bawah</p>
+                    </div>
+                </div>
+                <span id="live-duration-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ocean-50 text-ocean-700 text-xs font-bold">
+                    <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                    <span id="live-duration-text">3 Hari 2 Malam</span>
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                <!-- 1. Gender / Profil -->
+                <div class="space-y-3">
+                    <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <span class="w-6 h-6 rounded-full bg-ocean-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+                        Profil / Gender
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" onclick="setGender('pria')" id="btn-gender-pria" class="option-card text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-ocean-300">
+                            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center mb-2.5">
+                                <i data-lucide="user" class="w-5 h-5"></i>
+                            </div>
+                            <div class="font-bold text-sm text-slate-900">Pria</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Alat cukur, styling rambut, dll.</div>
+                        </button>
+                        <button type="button" onclick="setGender('wanita')" id="btn-gender-wanita" class="option-card text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-ocean-300">
+                            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center mb-2.5">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            </div>
+                            <div class="font-bold text-sm text-slate-900">Wanita</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Skincare, makeup, hijab/rambut</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Rentang Waktu Perjalanan -->
+                <div class="space-y-3">
+                    <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <span class="w-6 h-6 rounded-full bg-ocean-600 text-white text-xs flex items-center justify-center font-bold">2</span>
+                        Rentang Waktu Perjalanan
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <span class="block text-xs font-semibold text-slate-500 mb-1">Tanggal Berangkat</span>
+                            <input type="date" id="start-date" onchange="handleDateChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100 outline-none text-sm font-medium transition-all">
+                        </div>
+                        <div>
+                            <span class="block text-xs font-semibold text-slate-500 mb-1">Tanggal Pulang</span>
+                            <input type="date" id="end-date" onchange="handleDateChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-ocean-500 focus:ring-2 focus:ring-ocean-100 outline-none text-sm font-medium transition-all">
+                        </div>
+                    </div>
+                    <p id="date-summary-text" class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-2 rounded-lg inline-flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                        Pilih tanggal berangkat & pulang
+                    </p>
+                </div>
+
+                <!-- 3. Kebiasaan Mandi -->
+                <div class="space-y-3">
+                    <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <span class="w-6 h-6 rounded-full bg-ocean-600 text-white text-xs flex items-center justify-center font-bold">3</span>
+                        Kebiasaan Mandi per Hari
+                    </label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" onclick="setShowerFreq(1)" id="btn-shower-1" class="option-card py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white text-center hover:border-ocean-300">
+                            <div class="font-extrabold text-lg text-slate-900">1x</div>
+                            <div class="text-[11px] text-slate-500 font-medium">Sehari</div>
+                        </button>
+                        <button type="button" onclick="setShowerFreq(2)" id="btn-shower-2" class="option-card py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white text-center hover:border-ocean-300">
+                            <div class="font-extrabold text-lg text-slate-900">2x</div>
+                            <div class="text-[11px] text-slate-500 font-medium">Pagi & Sore</div>
+                        </button>
+                        <button type="button" onclick="setShowerFreq(3)" id="btn-shower-3" class="option-card py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white text-center hover:border-ocean-300">
+                            <div class="font-extrabold text-lg text-slate-900">3x</div>
+                            <div class="text-[11px] text-slate-500 font-medium">Ekstra Segar</div>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500">Memengaruhi hitungan otomatis pakaian dalam, baju santai, dan handuk.</p>
+                </div>
+
+                <!-- 4. Kebiasaan Ganti Kaos Kaki per Hari -->
+                <div class="space-y-3">
+                    <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <span class="w-6 h-6 rounded-full bg-ocean-600 text-white text-xs flex items-center justify-center font-bold">4</span>
+                        Kebiasaan Ganti Kaos Kaki per Hari
+                    </label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" onclick="setSockFreq(1)" id="btn-sock-1" class="option-card py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white text-center hover:border-ocean-300">
+                            <div class="font-extrabold text-lg text-slate-900">1x</div>
+                            <div class="text-[11px] text-slate-500 font-medium">Sehari</div>
+                        </button>
+                        <button type="button" onclick="setSockFreq(2)" id="btn-sock-2" class="option-card py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white text-center hover:border-ocean-300">
+                            <div class="font-extrabold text-lg text-slate-900">2x</div>
+                            <div class="text-[11px] text-slate-500 font-medium">Pagi & Sore</div>
+                        </button>
+                        <button type="button" onclick="setSockFreq(3)" id="btn-sock-3" class="option-card py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white text-center hover:border-ocean-300">
+                            <div class="font-extrabold text-lg text-slate-900">3x</div>
+                            <div class="text-[11px] text-slate-500 font-medium">Ekstra Bersih</div>
+                        </button>
+                    </div>
+                    <p id="sock-summary-text" class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-2 rounded-lg inline-flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                        Total bawa kaos kaki: -
+                    </p>
+                </div>
+            </div>
+
+            <!-- Toggle Options Row (Outdoor & Laundry) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+
+                <!-- 6. Aktivitas Outdoor & Basah-basahan -->
+                <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60 space-y-3 transition-all" id="outdoor-card">
+                    <label class="flex items-start justify-between gap-4 cursor-pointer">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="waves" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-slate-900">Aktivitas Outdoor / Basah-basahan?</div>
+                                <div class="text-xs text-slate-500 mt-0.5">Pantai, curug, snorkeling, rafting, atau trekking</div>
+                            </div>
+                        </div>
+                        <div class="relative inline-flex items-center shrink-0 mt-1">
+                            <input type="checkbox" id="toggle-outdoor" onchange="toggleOutdoor(this.checked)" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ocean-500"></div>
+                        </div>
+                    </label>
+
+                    <!-- Sub-option if Outdoor active -->
+                    <div id="outdoor-extra-options" class="hidden pt-3 border-t border-slate-200/80 fade-in">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-slate-700">Pakaian cadangan ekstra (set):</span>
+                            <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-1">
+                                <button type="button" onclick="adjustExtraSets(-1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600 font-bold">-</button>
+                                <span id="extra-sets-value" class="w-6 text-center text-sm font-bold text-ocean-700">2</span>
+                                <button type="button" onclick="adjustExtraSets(1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600 font-bold">+</button>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-sky-700 mt-2 flex items-center gap-1">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                            Otomatis menambah Dry Bag, Sandal Anti Air, Baju Renang, dll.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 7. Akses Laundry -->
+                <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60 transition-all" id="laundry-card">
+                    <label class="flex items-start justify-between gap-4 cursor-pointer">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="shirt" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-slate-900">Ada Akses Laundry / Cuci Baju?</div>
+                                <div class="text-xs text-slate-500 mt-0.5">Mengurangi jumlah baju yang perlu dibawa (hemat koper)</div>
+                            </div>
+                        </div>
+                        <div class="relative inline-flex items-center shrink-0 mt-1">
+                            <input type="checkbox" id="toggle-laundry" onchange="toggleLaundry(this.checked)" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ocean-500"></div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 7. Detail Kedatangan Hari Pertama -->
+            <div class="pt-6 border-t border-slate-100 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">7</span>
+                        <div>
+                            <h4 class="font-bold text-sm text-slate-900">Detail Kedatangan Hari Pertama</h4>
+                            <p class="text-xs text-slate-500">Bantu siapkan strategi ganti baju & mandi saat tiba (terutama dini hari / subuh)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time Inputs & Shower Plan -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label for="arrival-time" class="block text-xs font-semibold text-slate-600 mb-1.5">Jam Tiba di Lokasi</label>
+                        <div class="relative">
+                            <input type="time" id="arrival-time" onchange="handleArrivalChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-bold text-slate-800 transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="first-activity-time" class="block text-xs font-semibold text-slate-600 mb-1.5">Jam Mulai Aktivitas Pertama</label>
+                        <div class="relative">
+                            <input type="time" id="first-activity-time" onchange="handleArrivalChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-bold text-slate-800 transition-all">
+                        </div>
+                    </div>
+                    <div id="delayed-shower-time-wrap" class="hidden">
+                        <label for="delayed-shower-time" class="block text-xs font-semibold text-indigo-700 mb-1.5">Jam Rencana Mandi (Opsional)</label>
+                        <div class="relative">
+                            <input type="time" id="delayed-shower-time" onchange="handleArrivalChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-bold text-indigo-900 transition-all">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rencana Mandi Saat Tiba (Radio Cards) -->
+                <div class="space-y-2.5">
+                    <span class="block text-xs font-semibold text-slate-600">Rencana Mandi Saat Tiba:</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button type="button" onclick="setArrivalShowerPlan('now')" id="btn-arrival-shower-now" class="option-card text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300">
+                            <div class="flex items-center gap-2 mb-1">
+                                <i data-lucide="shower-head" class="w-4 h-4 text-ocean-600"></i>
+                                <span class="font-bold text-xs text-slate-900">Langsung mandi saat tiba</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 leading-snug">Badan langsung segar sebelum istirahat atau aktivitas.</p>
+                        </button>
+                        <button type="button" onclick="setArrivalShowerPlan('delay')" id="btn-arrival-shower-delay" class="option-card text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300">
+                            <div class="flex items-center gap-2 mb-1">
+                                <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+                                <span class="font-bold text-xs text-slate-900">Tunda mandi nanti</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 leading-snug">Istirahat dulu saat tiba, mandi mendekati jam aktivitas.</p>
+                        </button>
+                        <button type="button" onclick="setArrivalShowerPlan('skip')" id="btn-arrival-shower-skip" class="option-card text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300">
+                            <div class="flex items-center gap-2 mb-1">
+                                <i data-lucide="shirt" class="w-4 h-4 text-amber-600"></i>
+                                <span class="font-bold text-xs text-slate-900">Cuma ganti baju</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 leading-snug">Tanpa mandi dulu, cukup lap wajah & ganti pakaian.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Banner Strategi Kedatangan Dini Hari / Subuh -->
+                <div id="dawn-strategy-banner" class="hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-teal-700 text-white p-4 sm:p-5 shadow-md fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0">
+                            <i data-lucide="moon-star" class="w-5 h-5 text-amber-300"></i>
+                        </div>
+                        <div class="space-y-1.5 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-300/20 text-amber-200 text-[11px] font-bold uppercase tracking-wide">Strategi Kedatangan Subuh</span>
+                                <span id="dawn-gap-badge" class="text-xs font-bold text-indigo-100">Tiba 03:00 • Aktivitas 06:00 • Jeda 3 jam</span>
+                            </div>
+                            <p id="dawn-strategy-desc" class="text-xs sm:text-sm text-indigo-50 leading-relaxed">
+                                Udara dini hari biasanya dingin. Sebaiknya taruh perlengkapan darurat di <strong>Tas Kecil / Top of Bag</strong> agar kamu nggak perlu bongkar koper saat tiba.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generate CTA Button -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+                <p class="text-xs text-slate-500 text-center sm:text-left">
+                    Daftar otomatis diperbarui secara real-time saat kamu mengubah pengaturan di atas.
+                </p>
+                <button type="button" onclick="applyCalculationAndScroll()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-ocean-600 to-teal-500 hover:from-ocean-700 hover:to-teal-600 text-white font-bold text-sm shadow-lg shadow-ocean-600/25 transition-all active:scale-95">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span>Hitung Ulang & Lihat Daftar</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Hasil Rekomendasi & Checklist Interaktif -->
+        <section id="results-section" class="space-y-6">
+
+            <!-- Summary & Progress Header Card -->
+            <div class="bg-gradient-to-br from-ocean-900 via-teal-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl print-shadow-none">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center gap-2" id="summary-badges">
+                            <!-- Badges populated dynamically -->
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Daftar Barang Bawaanmu</h3>
+                        <p class="text-ocean-100/90 text-sm max-w-xl">
+                            Centang barang yang sudah masuk ke dalam koper atau tas. Kamu juga bisa mengubah jumlah (+) / (-) dan menambah barang sendiri.
+                        </p>
+                    </div>
+
+                    <!-- Progress Box -->
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 min-w-[260px] space-y-3">
+                        <div class="flex items-end justify-between">
+                            <div>
+                                <div class="text-xs font-semibold text-ocean-200 uppercase tracking-wider">Kesiapan Packing</div>
+                                <div class="text-3xl font-extrabold mt-0.5"><span id="progress-percent">0</span>%</div>
+                            </div>
+                            <div class="text-right">
+                                <span id="progress-count" class="text-sm font-bold text-white">0 / 0</span>
+                                <div class="text-[11px] text-ocean-200">item selesai</div>
+                            </div>
+                        </div>
+                        <div class="w-full h-3 bg-white/15 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div id="progress-status-text" class="text-xs font-medium text-ocean-100">
+                            Yuk mulai masukkan barang ke koper!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons Bar -->
+                <div class="flex flex-wrap items-center gap-2.5 mt-6 pt-5 border-t border-white/10 no-print">
+                    <button type="button" onclick="copyChecklist()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-ocean-900 hover:bg-ocean-50 text-xs sm:text-sm font-bold transition-all active:scale-95">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Salin Daftar</span>
+                    </button>
+                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition-all active:scale-95">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Cetak Checklist</span>
+                    </button>
+                    <button type="button" onclick="uncheckAllItems()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-ocean-100 text-xs sm:text-sm font-semibold transition-all">
+                        <i data-lucide="square" class="w-4 h-4"></i>
+                        <span>Hapus Semua Centang</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Categories Grid -->
+            <div id="categories-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Category cards populated dynamically -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-center text-xs text-slate-500 no-print">
+        <p class="font-medium">PackMate — Smart Traveling & Event Packing Calculator</p>
+        <p class="mt-1">Semua data tersimpan otomatis di browser kamu (localStorage). Aman tanpa perlu login.</p>
+    </footer>
+
+    <!-- Custom Reset Modal (No alert/confirm) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
+            </div>
+            <div class="text-center">
+                <h4 class="font-extrabold text-lg text-slate-900">Reset Semua Data?</h4>
+                <p class="text-sm text-slate-500 mt-1">Seluruh pengaturan, centang, dan barang custom yang kamu tambahkan akan dikembalikan ke awal.</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors">Batal</button>
+                <button type="button" onclick="confirmResetAll()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition-colors">Ya, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-xl no-print">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Berhasil!</span>
+    </div>
+
+    <script>
+        // Storage Key
+        const STORAGE_KEY = 'packmate_state_v1';
+
+        // Default Dates (Today to Today + 2 days = 3 Hari 2 Malam)
+        function getFormattedDateOffset(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Application State
+        let state = {
+            config: {
+                tripType: 'travel',     // Fokus ke traveling saja
+                gender: '',             // '' | 'pria' | 'wanita'
+                startDate: '',          // '' => tampil dd/mm/yyyy
+                endDate: '',            // '' => tampil dd/mm/yyyy
+                showerFreq: 0,          // 0 | 1 | 2 | 3
+                sockFreq: 0,            // 0 | 1 | 2 | 3 (per hari)
+                outdoor: false,
+                extraOutdoorSets: 2,
+                laundry: false,
+                arrivalTime: '00:00',
+                firstActivityTime: '00:00',
+                arrivalShowerPlan: '', // 'now' | 'delay' | 'skip' | ''
+                delayedShowerTime: '00:00'
+            },
+            categories: []
+        };
+
+        // Category Metadata
+        const CATEGORY_META = {
+            top_of_bag: {
+                title: '🎒 Tas Kecil / Top of Bag (Kedatangan Awal)',
+                icon: 'backpack',
+                color: 'text-indigo-700 bg-indigo-50 border-indigo-200',
+                badge: 'bg-indigo-100 text-indigo-800'
+            },
+            pakaian_utama: {
+                title: 'Pakaian Utama',
+                icon: 'shirt',
+                color: 'text-ocean-600 bg-ocean-50 border-ocean-100',
+                badge: 'bg-ocean-100 text-ocean-800'
+            },
+            pakaian_dalam: {
+                title: 'Pakaian Dalam',
+                icon: 'layers',
+                color: 'text-indigo-600 bg-indigo-50 border-indigo-100',
+                badge: 'bg-indigo-100 text-indigo-800'
+            },
+            mandi_pribadi: {
+                title: 'Perlengkapan Mandi & Pribadi',
+                icon: 'sparkles',
+                color: 'text-rose-600 bg-rose-50 border-rose-100',
+                badge: 'bg-rose-100 text-rose-800'
+            },
+            alas_kaki: {
+                title: 'Alas Kaki & Aksesoris',
+                icon: 'footprints',
+                color: 'text-amber-600 bg-amber-50 border-amber-100',
+                badge: 'bg-amber-100 text-amber-800'
+            },
+            outdoor: {
+                title: 'Outdoor & Basah-basahan',
+                icon: 'waves',
+                color: 'text-sky-600 bg-sky-50 border-sky-100',
+                badge: 'bg-sky-100 text-sky-800'
+            },
+            dokumen_elektronik: {
+                title: 'Dokumen & Elektronik',
+                icon: 'smartphone',
+                color: 'text-emerald-600 bg-emerald-50 border-emerald-100',
+                badge: 'bg-emerald-100 text-emerald-800'
+            }
+        };
+
+        // Calculate Days and Nights from Dates
+        function getDuration() {
+            if (!state.config.startDate || !state.config.endDate) {
+                return { days: 0, nights: 0 };
+            }
+            const start = new Date(state.config.startDate);
+            const end = new Date(state.config.endDate);
+            if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+                return { days: 0, nights: 0 };
+            }
+            const diffTime = Math.abs(end - start);
+            const nights = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            const days = nights + 1;
+            return { days, nights };
+        }
+
+        // Generate Recommended Packing List based on Config
+        function generatePackingList(preserveCustomAndChecks = true) {
+            const { gender, showerFreq, sockFreq, outdoor, extraOutdoorSets, laundry } = state.config;
+            const { days, nights } = getDuration();
+
+            // Factor for laundry reduction
+            const maxClothingDays = laundry ? Math.min(days, 3) : days;
+
+            // Preserve old checked status & custom items if needed
+            const oldCheckedMap = {};
+            const customItemsMap = {};
+            if (preserveCustomAndChecks && state.categories.length > 0) {
+                state.categories.forEach(cat => {
+                    cat.items.forEach(item => {
+                        if (item.isCustom) {
+                            if (!customItemsMap[cat.id]) customItemsMap[cat.id] = [];
+                            customItemsMap[cat.id].push(item);
+                        } else {
+                            oldCheckedMap[item.id] = item.checked;
+                        }
+                    });
+                });
+            }
+
+            const makeItem = (id, name, qty, unit = 'pcs') => ({
+                id,
+                name,
+                qty: Math.max(1, Math.round(qty)),
+                unit,
+                checked: !!oldCheckedMap[id],
+                isCustom: false
+            });
+
+            // 1. Pakaian Utama
+            const mainClothes = [];
+            const topCount = laundry ? Math.min(days, 4) : (days + (showerFreq === 3 ? 1 : 0));
+            const bottomCount = Math.max(1, Math.ceil(maxClothingDays / 2));
+
+            if (gender === 'pria') {
+                mainClothes.push(makeItem('top_pria', 'Kaos / Kemeja Santai', topCount));
+                mainClothes.push(makeItem('bottom_pria', 'Celana Panjang / Pendek', bottomCount));
+            } else {
+                mainClothes.push(makeItem('top_wanita', 'Atasan / Blus / Kaos', topCount));
+                mainClothes.push(makeItem('bottom_wanita', 'Celana / Rok', bottomCount));
+            }
+
+            if (nights > 0) {
+                mainClothes.push(makeItem('sleepwear', 'Baju Tidur / Piyama', Math.min(laundry ? 2 : 3, Math.ceil(nights / 2))));
+            }
+            mainClothes.push(makeItem('outer', 'Jaket / Cardigan / Hoodie', 1));
+
+            if (outdoor) {
+                mainClothes.push(makeItem('outdoor_extra_set', 'Pakaian Cadangan Outdoor', extraOutdoorSets, 'set'));
+            }
+
+            // 2. Pakaian Dalam
+            const underwearBase = laundry ? Math.min(days * showerFreq, 5) : (days * showerFreq + 1);
+            const undergarments = [];
+            if (gender === 'pria') {
+                undergarments.push(makeItem('cd_pria', 'Celana Dalam', underwearBase));
+                undergarments.push(makeItem('singlet', 'Kaos Dalam / Singlet', Math.max(1, Math.ceil(maxClothingDays))));
+            } else {
+                undergarments.push(makeItem('cd_wanita', 'Celana Dalam', underwearBase));
+                undergarments.push(makeItem('bra', 'Bra / Miniset', Math.max(2, Math.ceil(maxClothingDays / 2) + 1)));
+                undergarments.push(makeItem('inner_wanita', 'Ciput / Inner Hijab (opsional)', Math.max(1, Math.ceil(maxClothingDays / 2))));
+            }
+            const sockCount = Math.max(1, maxClothingDays * (sockFreq || 1));
+            undergarments.push(makeItem('socks', 'Kaos Kaki', sockCount, 'pasang'));
+            if (outdoor) {
+                undergarments.push(makeItem('cd_extra_outdoor', 'Pakaian Dalam Cadangan Basah', extraOutdoorSets));
+            }
+
+            // 3. Perlengkapan Mandi & Pribadi
+            const toiletries = [
+                makeItem('toothbrush', 'Sikat & Pasta Gigi', 1, 'set'),
+                makeItem('soap', 'Sabun Mandi / Body Wash', 1, 'btl'),
+                makeItem('shampoo', 'Shampo', 1, 'btl'),
+                makeItem('deodorant', 'Deodoran & Parfum', 1, 'set'),
+                makeItem('towel', 'Handuk Mandi', showerFreq === 3 && days > 2 ? 2 : 1),
+                makeItem('tissue', 'Tisu Kering & Tisu Basah', 1, 'pack')
+            ];
+
+            if (gender === 'wanita') {
+                toiletries.push(makeItem('facewash_w', 'Pembersih Wajah / Micellar Water', 1, 'btl'));
+                toiletries.push(makeItem('skincare', 'Skincare & Sunscreen', 1, 'set'));
+                toiletries.push(makeItem('makeup', 'Pouch Makeup Dasar', 1, 'set'));
+                toiletries.push(makeItem('hair_acc', 'Sisir, Ikat Rambut / Jarum Pentul', 1, 'set'));
+                toiletries.push(makeItem('pads', 'Pembalut / Pantyliner (cadangan)', 1, 'pack'));
+            } else {
+                toiletries.push(makeItem('facewash_m', 'Sabun Cuci Muka', 1, 'btl'));
+                toiletries.push(makeItem('shaver', 'Alat Cukur (Shaver)', 1, 'set'));
+                toiletries.push(makeItem('hair_style', 'Sisir & Pomade / Gel Rambut', 1, 'set'));
+            }
+
+            if (laundry) {
+                toiletries.push(makeItem('detergent', 'Detergen Sachet / Laundry Bag', 1, 'set'));
+            }
+
+            // 4. Alas Kaki & Aksesoris
+            const footwear = [
+                makeItem('shoes_main', 'Sepatu Utama (Nyaman)', 1, 'pasang'),
+                makeItem('sandals', 'Sandal Santai', 1, 'pasang'),
+                makeItem('sunglasses', 'Kacamata Hitam / Topi', 1)
+            ];
+
+            // 5. Perlengkapan Outdoor & Basah-basahan (Conditional)
+            const outdoorItems = outdoor ? [
+                makeItem('drybag', 'Dry Bag (Tas Anti Air)', 1),
+                makeItem('water_sandals', 'Sandal Gunung / Anti Air', 1, 'pasang'),
+                makeItem('swimwear', 'Baju Renang / Cepat Kering', Math.max(1, Math.min(2, extraOutdoorSets)), 'set'),
+                makeItem('microfiber', 'Handuk Microfiber (Cepat Kering)', 1),
+                makeItem('wetbag', 'Kantong Plastik / Tas Baju Basah', 2),
+                makeItem('sunscreen_outdoor', 'Sunblock / Lotion Anti Nyamuk', 1, 'btl')
+            ] : [];
+
+            // 6. Dokumen & Elektronik
+            const docsTech = [
+                makeItem('id_card', 'KTP / SIM / Identitas Diri', 1),
+                makeItem('wallet', 'Dompet, Uang Tunai & Kartu', 1, 'set'),
+                makeItem('tickets', 'E-Ticket / Bukti Booking Hotel', 1, 'set'),
+                makeItem('charger', 'Charger HP & Kabel Data', 1, 'set'),
+                makeItem('powerbank', 'Powerbank', 1),
+                makeItem('earphone', 'Earphone / TWS', 1, 'set'),
+                makeItem('meds', 'Obat-obatan Pribadi & P3K Mini', 1, 'set')
+            ];
+
+            // 7. Tas Kecil / Top of Bag (Kedatangan Awal)
+            const topOfBagItems = [
+                makeItem('tob_clothes', '1 Set Baju Ganti Aktivitas Pertama (diambil dari hitungan)', 1, 'set'),
+                makeItem('tob_underwear', '1 Set Pakaian Dalam Ganti', 1, 'set'),
+                makeItem('tob_plastic', 'Kantong Kecil Baju Kotor / Plastik Perjalanan', 1, 'pcs')
+            ];
+            if (state.config.arrivalShowerPlan === 'delay' || state.config.arrivalShowerPlan === 'skip') {
+                topOfBagItems.push(makeItem('tob_wipes', 'Tisu Basah / Face Wipes & Hand Sanitizer', 1, 'pack'));
+            }
+            if (isDawnArrival(state.config.arrivalTime)) {
+                topOfBagItems.push(makeItem('tob_jacket', 'Jaket / Hoodie Hangat & Kaus Kaki', 1, 'set'));
+            }
+            if (state.config.arrivalShowerPlan === 'now' || state.config.arrivalShowerPlan === 'delay') {
+                topOfBagItems.push(makeItem('tob_towel', 'Handuk Kecil & Peralatan Mandi Cepat', 1, 'set'));
+            }
+
+            // Build Categories Array
+            const newCategories = [
+                { id: 'top_of_bag', items: topOfBagItems },
+                { id: 'pakaian_utama', items: mainClothes },
+                { id: 'pakaian_dalam', items: undergarments },
+                { id: 'mandi_pribadi', items: toiletries },
+                { id: 'alas_kaki', items: footwear }
+            ];
+
+            if (outdoor) {
+                newCategories.push({ id: 'outdoor', items: outdoorItems });
+            }
+
+            newCategories.push({ id: 'dokumen_elektronik', items: docsTech });
+
+            // Re-attach custom items
+            newCategories.forEach(cat => {
+                if (customItemsMap[cat.id]) {
+                    cat.items = [...cat.items, ...customItemsMap[cat.id]];
+                }
+            });
+
+            state.categories = newCategories;
+            saveState();
+            renderAll();
+        }
+
+        // UI State Updaters
+        function setTripType(type) {
+            state.config.tripType = type;
+            generatePackingList(true);
+        }
+
+        function setGender(gender) {
+            state.config.gender = gender;
+            generatePackingList(true);
+        }
+
+        function setShowerFreq(freq) {
+            state.config.showerFreq = freq;
+            generatePackingList(true);
+        }
+
+        function setSockFreq(freq) {
+            state.config.sockFreq = freq;
+            generatePackingList(true);
+        }
+
+        function handleDateChange() {
+            const startInput = document.getElementById('start-date');
+            const endInput = document.getElementById('end-date');
+            if (endInput.value < startInput.value) {
+                endInput.value = startInput.value;
+            }
+            state.config.startDate = startInput.value;
+            state.config.endDate = endInput.value;
+            generatePackingList(true);
+        }
+
+        function toggleOutdoor(isChecked) {
+            state.config.outdoor = isChecked;
+            generatePackingList(true);
+        }
+
+        function adjustExtraSets(delta) {
+            const next = state.config.extraOutdoorSets + delta;
+            if (next >= 1 && next <= 10) {
+                state.config.extraOutdoorSets = next;
+                generatePackingList(true);
+            }
+        }
+
+        function toggleLaundry(isChecked) {
+            state.config.laundry = isChecked;
+            generatePackingList(true);
+        }
+
+        function applyCalculationAndScroll() {
+            generatePackingList(true);
+            showToast('Daftar barang bawaan berhasil diperbarui!');
+            scrollToResults();
+        }
+
+        // Helper: Check if arrival time is early morning / dawn (00:00 - 05:30)
+        function isDawnArrival(timeStr) {
+            if (!timeStr) return false;
+            const [h, m] = timeStr.split(':').map(Number);
+            const totalMinutes = h * 60 + m;
+            return totalMinutes >= 0 && totalMinutes <= (5 * 60 + 30);
+        }
+
+        // Helper: Calculate gap string between two HH:MM times
+        function getTimeGapText(startStr, endStr) {
+            if (!startStr || !endStr) return '';
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            let diff = (eh * 60 + em) - (sh * 60 + sm);
+            if (diff < 0) diff += 24 * 60;
+            const hours = Math.floor(diff / 60);
+            const mins = diff % 60;
+            if (hours > 0 && mins > 0) return `${hours} jam ${mins} menit`;
+            if (hours > 0) return `${hours} jam`;
+            return `${mins} menit`;
+        }
+
+        function handleArrivalChange() {
+            state.config.arrivalTime = document.getElementById('arrival-time').value || '00:00';
+            state.config.firstActivityTime = document.getElementById('first-activity-time').value || '00:00';
+            state.config.delayedShowerTime = document.getElementById('delayed-shower-time').value || '00:00';
+            generatePackingList(true);
+        }
+
+        function setArrivalShowerPlan(plan) {
+            state.config.arrivalShowerPlan = plan;
+            generatePackingList(true);
+        }
+
+        function scrollToResults() {
+            document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Checklist Interactions
+        function toggleItemCheck(catId, itemId) {
+            const cat = state.categories.find(c => c.id === catId);
+            if (!cat) return;
+            const item = cat.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.checked = !item.checked;
+            saveState();
+            renderAll();
+        }
+
+        function updateItemQty(catId, itemId, delta) {
+            const cat = state.categories.find(c => c.id === catId);
+            if (!cat) return;
+            const item = cat.items.find(i => i.id === itemId);
+            if (!item) return;
+            const next = item.qty + delta;
+            if (next >= 1 && next <= 99) {
+                item.qty = next;
+                saveState();
+                renderCategories();
+            }
+        }
+
+        function addCustomItem(catId, event) {
+            event.preventDefault();
+            const input = document.getElementById(`custom-input-${catId}`);
+            const name = input.value.trim();
+            if (!name) return;
+            const cat = state.categories.find(c => c.id === catId);
+            if (!cat) return;
+
+            cat.items.push({
+                id: 'custom_' + Date.now(),
+                name,
+                qty: 1,
+                unit: 'pcs',
+                checked: false,
+                isCustom: true
+            });
+            input.value = '';
+            saveState();
+            renderAll();
+            showToast(`"${name}" ditambahkan!`);
+        }
+
+        function deleteCustomItem(catId, itemId) {
+            const cat = state.categories.find(c => c.id === catId);
+            if (!cat) return;
+            cat.items = cat.items.filter(i => i.id !== itemId);
+            saveState();
+            renderAll();
+        }
+
+        function uncheckAllItems() {
+            state.categories.forEach(cat => {
+                cat.items.forEach(item => { item.checked = false; });
+            });
+            saveState();
+            renderAll();
+            showToast('Semua centang dihapus');
+        }
+
+        // Copy Checklist to Clipboard (iFrame safe)
+        function copyChecklist() {
+            const { days, nights } = getDuration();
+            const genderText = state.config.gender === 'pria' ? 'Pria' : 'Wanita';
+
+            let text = `🧳 PACKMATE CHECKLIST (TRAVELING)\n`;
+            text += `Profil: ${genderText}\n`;
+            text += `Durasi: ${days} Hari ${nights} Malam (${state.config.startDate} s.d. ${state.config.endDate})\n`;
+            text += `Mandi: ${state.config.showerFreq}x/hari | Kaos Kaki: ${state.config.sockFreq || 1}x/hari | Outdoor: ${state.config.outdoor ? 'Ya' : 'Tidak'} | Laundry: ${state.config.laundry ? 'Ya' : 'Tidak'}\n`;
+            text += `------------------------------------\n\n`;
+
+            state.categories.forEach(cat => {
+                const meta = CATEGORY_META[cat.id];
+                text += `📌 ${meta.title.toUpperCase()}\n`;
+                cat.items.forEach(item => {
+                    const mark = item.checked ? '[x]' : '[ ]';
+                    text += `${mark} ${item.name} (${item.qty} ${item.unit})\n`;
+                });
+                text += `\n`;
+            });
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Daftar berhasil disalin ke clipboard!');
+            } catch (err) {
+                showToast('Gagal menyalin daftar.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Reset Modal Controls
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetAll() {
+            localStorage.removeItem(STORAGE_KEY);
+            state.config = {
+                tripType: 'travel',
+                gender: '',
+                startDate: '',
+                endDate: '',
+                showerFreq: 0,
+                sockFreq: 0,
+                outdoor: false,
+                extraOutdoorSets: 2,
+                laundry: false,
+                arrivalTime: '00:00',
+                firstActivityTime: '00:00',
+                arrivalShowerPlan: '',
+                delayedShowerTime: '00:00'
+            };
+            state.categories = [];
+            generatePackingList(false);
+            closeResetModal();
+            showToast('Semua data telah di-reset!');
+        }
+
+        // Toast Helper
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex', 'toast-enter');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex', 'toast-enter');
+            }, 2500);
+        }
+
+        // Render Functions
+        function syncFormUI() {
+            const { gender, startDate, endDate, showerFreq, sockFreq, outdoor, extraOutdoorSets, laundry } = state.config;
+            const { days, nights } = getDuration();
+
+            // Helper for option card styling
+            const setActive = (id, active) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (active) {
+                    el.className = el.className.replace(/border-slate-200|bg-white|hover:border-ocean-300/g, '');
+                    el.classList.add('border-ocean-500', 'bg-ocean-50/70', 'shadow-sm');
+                } else {
+                    el.classList.remove('border-ocean-500', 'bg-ocean-50/70', 'shadow-sm');
+                    el.classList.add('border-slate-200', 'bg-white', 'hover:border-ocean-300');
+                }
+            };
+
+            setActive('btn-gender-pria', gender === 'pria');
+            setActive('btn-gender-wanita', gender === 'wanita');
+            setActive('btn-shower-1', showerFreq === 1);
+            setActive('btn-shower-2', showerFreq === 2);
+            setActive('btn-shower-3', showerFreq === 3);
+
+            const currentSockFreq = sockFreq || 0;
+            setActive('btn-sock-1', currentSockFreq === 1);
+            setActive('btn-sock-2', currentSockFreq === 2);
+            setActive('btn-sock-3', currentSockFreq === 3);
+
+            const maxClothingDays = laundry ? Math.min(days, 3) : days;
+            const sockCount = days > 0 && currentSockFreq > 0 ? Math.max(1, maxClothingDays * currentSockFreq) : 0;
+            const sockSummaryEl = document.getElementById('sock-summary-text');
+            if (sockSummaryEl) {
+                if (sockCount > 0) {
+                    sockSummaryEl.className = 'text-xs font-semibold text-ocean-700 bg-ocean-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5';
+                    sockSummaryEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5"></i> Total bawa kaos kaki: ${sockCount} pasang`;
+                } else {
+                    sockSummaryEl.className = 'text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-2 rounded-lg inline-flex items-center gap-1.5';
+                    sockSummaryEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5"></i> Total bawa kaos kaki: -`;
+                }
+            }
+
+            document.getElementById('start-date').value = startDate || '';
+            document.getElementById('end-date').value = endDate || '';
+            const dateSummaryEl = document.getElementById('date-summary-text');
+            if (days > 0) {
+                dateSummaryEl.className = 'text-xs font-semibold text-ocean-700 bg-ocean-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5';
+                dateSummaryEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5"></i> Total durasi: ${days} Hari, ${nights} Malam`;
+                document.getElementById('live-duration-text').textContent = `${days} Hari ${nights} Malam`;
+            } else {
+                dateSummaryEl.className = 'text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-2 rounded-lg inline-flex items-center gap-1.5';
+                dateSummaryEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5"></i> Pilih tanggal berangkat & pulang`;
+                document.getElementById('live-duration-text').textContent = `Belum dipilih`;
+            }
+
+            document.getElementById('toggle-outdoor').checked = outdoor;
+            const outdoorExtra = document.getElementById('outdoor-extra-options');
+            const outdoorCard = document.getElementById('outdoor-card');
+            if (outdoor) {
+                outdoorExtra.classList.remove('hidden');
+                outdoorCard.classList.add('border-sky-300', 'bg-sky-50/40');
+            } else {
+                outdoorExtra.classList.add('hidden');
+                outdoorCard.classList.remove('border-sky-300', 'bg-sky-50/40');
+            }
+            document.getElementById('extra-sets-value').textContent = extraOutdoorSets;
+            document.getElementById('toggle-laundry').checked = laundry;
+
+            // Sync Arrival Details UI
+            const arrivalTime = state.config.arrivalTime || '00:00';
+            const firstActivityTime = state.config.firstActivityTime || '00:00';
+            const arrivalShowerPlan = state.config.arrivalShowerPlan || '';
+            const delayedShowerTime = state.config.delayedShowerTime || '00:00';
+
+            document.getElementById('arrival-time').value = arrivalTime;
+            document.getElementById('first-activity-time').value = firstActivityTime;
+            document.getElementById('delayed-shower-time').value = delayedShowerTime;
+
+            const delayedWrap = document.getElementById('delayed-shower-time-wrap');
+            if (arrivalShowerPlan === 'delay') {
+                delayedWrap.classList.remove('hidden');
+            } else {
+                delayedWrap.classList.add('hidden');
+            }
+
+            const setArrivalCard = (id, active) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (active) {
+                    el.classList.remove('border-slate-200', 'bg-white', 'hover:border-indigo-300');
+                    el.classList.add('border-indigo-500', 'bg-indigo-50/70', 'shadow-sm');
+                } else {
+                    el.classList.remove('border-indigo-500', 'bg-indigo-50/70', 'shadow-sm');
+                    el.classList.add('border-slate-200', 'bg-white', 'hover:border-indigo-300');
+                }
+            };
+            setArrivalCard('btn-arrival-shower-now', arrivalShowerPlan === 'now');
+            setArrivalCard('btn-arrival-shower-delay', arrivalShowerPlan === 'delay');
+            setArrivalCard('btn-arrival-shower-skip', arrivalShowerPlan === 'skip');
+
+            // Update Dawn Arrival Strategy Banner
+            const banner = document.getElementById('dawn-strategy-banner');
+            const gapBadge = document.getElementById('dawn-gap-badge');
+            const descEl = document.getElementById('dawn-strategy-desc');
+            if (isDawnArrival(arrivalTime) && arrivalShowerPlan) {
+                banner.classList.remove('hidden');
+                const gapText = getTimeGapText(arrivalTime, firstActivityTime);
+                gapBadge.textContent = `Tiba ${arrivalTime} • Aktivitas ${firstActivityTime} • Jeda ${gapText}`;
+                if (arrivalShowerPlan === 'delay') {
+                    descEl.innerHTML = `Kamu tiba dini hari dan memilih <strong>tunda mandi jam ${delayedShowerTime}</strong>. Taruh tisu basah, baju ganti pagi, jaket hangat & handuk kecil di <strong>Tas Kecil / Top of Bag</strong> agar tidak perlu bongkar koper saat subuh!`;
+                } else if (arrivalShowerPlan === 'skip') {
+                    descEl.innerHTML = `Kamu tiba dini hari dan memilih <strong>cuma ganti baju tanpa mandi dulu</strong>. Siapkan tisu basah, baju ganti aktivitas pertama, dan jaket di <strong>Tas Kecil / Top of Bag</strong> biar badan tetap hangat & siap beraktivitas.`;
+                } else {
+                    descEl.innerHTML = `Kamu tiba dini hari dan memilih <strong>langsung mandi</strong>. Pastikan handuk kecil, peralatan mandi cepat, dan baju ganti sudah ada di <strong>Tas Kecil / Top of Bag</strong>.`;
+                }
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.config && Array.isArray(parsed.categories)) {
+                        state = parsed;
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal membaca localStorage:', e);
+            }
+            return false;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        function renderSummaryBadges() {
+            const container = document.getElementById('summary-badges');
+            if (!container) return;
+            const { gender, showerFreq, sockFreq, outdoor, laundry, arrivalTime } = state.config;
+            const { days, nights } = getDuration();
+
+            const badges = [
+                { icon: 'compass', text: 'Traveling' },
+                { icon: gender === 'pria' ? 'user' : 'sparkles', text: gender === 'pria' ? 'Pria' : 'Wanita' },
+                { icon: 'calendar-days', text: `${days}H ${nights}M` },
+                { icon: 'droplets', text: `Mandi ${showerFreq}x/hari` },
+                { icon: 'footprints', text: `Kaos Kaki ${sockFreq || 1}x/hari` }
+            ];
+            if (outdoor) badges.push({ icon: 'waves', text: 'Outdoor / Basah' });
+            if (laundry) badges.push({ icon: 'shirt', text: 'Ada Laundry' });
+            if (isDawnArrival(arrivalTime)) badges.push({ icon: 'sunrise', text: `Tiba ${arrivalTime}` });
+
+            container.innerHTML = badges.map(b => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold text-white">
+                    <i data-lucide="${b.icon}" class="w-3.5 h-3.5"></i>
+                    ${b.text}
+                </span>
+            `).join('');
+        }
+
+        function updateProgress() {
+            let total = 0;
+            let checked = 0;
+            state.categories.forEach(cat => {
+                cat.items.forEach(item => {
+                    total++;
+                    if (item.checked) checked++;
+                });
+            });
+            const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
+
+            const percentEl = document.getElementById('progress-percent');
+            const countEl = document.getElementById('progress-count');
+            const barEl = document.getElementById('progress-bar');
+            const statusEl = document.getElementById('progress-status-text');
+
+            if (percentEl) percentEl.textContent = percent;
+            if (countEl) countEl.textContent = `${checked} / ${total}`;
+            if (barEl) barEl.style.width = `${percent}%`;
+            if (statusEl) {
+                if (percent === 0) statusEl.textContent = 'Yuk mulai masukkan barang ke koper!';
+                else if (percent < 50) statusEl.textContent = 'Bagus! Masih ada beberapa barang lagi.';
+                else if (percent < 100) statusEl.textContent = 'Hampir siap berangkat!';
+                else statusEl.textContent = 'Yeay! Semua barang sudah siap!';
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categories-container');
+            if (!container) return;
+
+            container.innerHTML = state.categories.map(cat => {
+                const meta = CATEGORY_META[cat.id] || {
+                    title: cat.id,
+                    icon: 'package',
+                    color: 'text-slate-600 bg-slate-50 border-slate-100',
+                    badge: 'bg-slate-100 text-slate-800'
+                };
+                const checkedCount = cat.items.filter(i => i.checked).length;
+                const totalCount = cat.items.length;
+
+                const itemsHtml = cat.items.map(item => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all ${item.checked ? 'bg-slate-50 border-slate-100 opacity-75' : 'bg-white border-slate-100 hover:border-ocean-200'}">
+                        <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
+                            <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleItemCheck('${cat.id}', '${item.id}')" class="w-4 h-4 rounded border-slate-300 text-ocean-600 focus:ring-ocean-500 cursor-pointer shrink-0">
+                            <span class="text-sm font-medium truncate ${item.checked ? 'line-through text-slate-400' : 'text-slate-700'}">${item.name}</span>
+                        </label>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5">
+                                <button type="button" onclick="updateItemQty('${cat.id}', '${item.id}', -1)" class="w-6 h-6 rounded hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-xs">-</button>
+                                <span class="min-w-[2.2rem] text-center text-xs font-bold text-slate-800">${item.qty} <span class="font-normal text-slate-400">${item.unit}</span></span>
+                                <button type="button" onclick="updateItemQty('${cat.id}', '${item.id}', 1)" class="w-6 h-6 rounded hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-xs">+</button>
+                            </div>
+                            ${item.isCustom ? `
+                                <button type="button" onclick="deleteCustomItem('${cat.id}', '${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus barang">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 flex flex-col gap-4 print-shadow-none">
+                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl border flex items-center justify-center ${meta.color}">
+                                    <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-sm sm:text-base">${meta.title}</h4>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${meta.badge}">${checkedCount}/${totalCount}</span>
+                        </div>
+                        <div class="space-y-2 flex-1">
+                            ${itemsHtml}
+                        </div>
+                        <form onsubmit="addCustomItem('${cat.id}', event)" class="flex gap-2 pt-2 border-t border-slate-100 no-print">
+                            <input type="text" id="custom-input-${cat.id}" placeholder="Tambah barang lain..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-ocean-500 outline-none text-xs font-medium">
+                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-700 font-bold text-xs transition-colors">Tambah</button>
+                        </form>
+                    </div>
+                `;
+            }).join('');
+
+            updateProgress();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function renderAll() {
+            syncFormUI();
+            renderSummaryBadges();
+            renderCategories();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            const loaded = loadState();
+            if (!loaded || state.categories.length === 0) {
+                generatePackingList(false);
+            } else {
+                renderAll();
+            }
+        });
+    </script>
+</body>
+</html>
